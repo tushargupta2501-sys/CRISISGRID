@@ -1,15 +1,15 @@
 
 package com.crisisgrid.incident.service;
 
+import com.crisisgrid.common.exception.IncidentNotFoundException;
+import com.crisisgrid.common.exception.InvalidStatusTransitionException;
 import com.crisisgrid.incident.domain.Incident;
 import com.crisisgrid.incident.domain.IncidentStatus;
 import com.crisisgrid.incident.dto.CreateIncidentRequest;
 import com.crisisgrid.incident.dto.IncidentResponse;
 import com.crisisgrid.incident.dto.UpdateIncidentStatusRequest;
 import com.crisisgrid.incident.repository.IncidentRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -48,12 +48,11 @@ public class IncidentService {
                 .toList();
     }
 
-    // Retrieve a particular incident using its UUID
+    // Retrieve an incident using its UUID
     public IncidentResponse getIncidentById(UUID id) {
 
         Incident incident = incidentRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new IncidentNotFoundException(
                         "Incident not found with ID: " + id
                 ));
 
@@ -67,8 +66,7 @@ public class IncidentService {
     ) {
 
         Incident incident = incidentRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new IncidentNotFoundException(
                         "Incident not found with ID: " + id
                 ));
 
@@ -88,8 +86,7 @@ public class IncidentService {
         };
 
         if (requestedStatus != nextStatus) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new InvalidStatusTransitionException(
                     "Invalid status transition: " + currentStatus
                             + " -> " + requestedStatus
             );
