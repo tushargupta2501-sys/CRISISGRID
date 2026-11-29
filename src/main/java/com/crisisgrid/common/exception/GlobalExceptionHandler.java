@@ -10,6 +10,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import com.crisisgrid.common.exception.InvalidResourceStatusTransitionException;
+
 
 import java.time.Instant;
 
@@ -115,5 +117,16 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(status).body(response);
+    }
+    @ExceptionHandler(InvalidResourceStatusTransitionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidResourceTransition(
+            InvalidResourceStatusTransitionException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
     }
 }
