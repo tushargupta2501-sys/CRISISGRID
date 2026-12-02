@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 import com.crisisgrid.common.exception.InvalidResourceStatusTransitionException;
+import com.crisisgrid.common.exception.ResponderNotFoundException;
+import com.crisisgrid.common.exception.InvalidResponderStatusTransitionException;
 
 
 import java.time.Instant;
@@ -121,6 +123,29 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidResourceStatusTransitionException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidResourceTransition(
             InvalidResourceStatusTransitionException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+    @ExceptionHandler(ResponderNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponderNotFound(
+            ResponderNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(InvalidResponderStatusTransitionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidResponderTransition(
+            InvalidResponderStatusTransitionException exception,
             HttpServletRequest request
     ) {
         return buildErrorResponse(
