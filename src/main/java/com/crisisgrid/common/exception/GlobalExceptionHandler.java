@@ -13,6 +13,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.crisisgrid.common.exception.InvalidResourceStatusTransitionException;
 import com.crisisgrid.common.exception.ResponderNotFoundException;
 import com.crisisgrid.common.exception.InvalidResponderStatusTransitionException;
+import com.crisisgrid.intelligence.exception.IncidentIntelligenceException;
+import org.springframework.http.HttpStatus;
+import java.time.Instant;
+import jakarta.servlet.http.HttpServletRequest;
 
 
 import java.time.Instant;
@@ -164,5 +168,23 @@ public class GlobalExceptionHandler {
                 "Invalid JSON request or unsupported field value",
                 request
         );
+    }
+    @ExceptionHandler(IncidentIntelligenceException.class)
+    public ResponseEntity<ApiErrorResponse> handleIncidentIntelligenceException(
+            IncidentIntelligenceException exception,
+            HttpServletRequest request
+    ) {
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                Instant.now(),
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(errorResponse);
     }
 }

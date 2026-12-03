@@ -12,9 +12,9 @@ public record IncidentResponse(
         UUID id,
         String description,
         IncidentType type,
-        int peopleAffected,
-        double latitude,
-        double longitude,
+        Integer peopleAffected,
+        Double latitude,
+        Double longitude,
         IncidentStatus status,
         Instant createdAt,
         Instant updatedAt

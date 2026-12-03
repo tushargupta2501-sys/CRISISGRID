@@ -9,9 +9,9 @@ public class Incident {
     private final UUID id;
     private final String description;
     private final IncidentType type;
-    private final int peopleAffected;
-    private final double latitude;
-    private final double longitude;
+    private final Integer peopleAffected;
+    private final Double latitude;
+    private final Double longitude;
 
     private IncidentStatus status;
 
@@ -22,9 +22,9 @@ public class Incident {
             UUID id,
             String description,
             IncidentType type,
-            int peopleAffected,
-            double latitude,
-            double longitude,
+            Integer peopleAffected,
+            Double latitude,
+            Double longitude,
             IncidentStatus status,
             Instant createdAt,
             Instant updatedAt
@@ -40,13 +40,12 @@ public class Incident {
         this.updatedAt = updatedAt;
     }
 
-    // Creates a new incident with its initial status and timestamps
     public static Incident report(
             String description,
             IncidentType type,
-            int peopleAffected,
-            double latitude,
-            double longitude
+            Integer peopleAffected,
+            Double latitude,
+            Double longitude
     ) {
         Instant now = Instant.now();
 
@@ -63,7 +62,6 @@ public class Incident {
         );
     }
 
-    // Updates the incident status and records the update time
     public void updateStatus(IncidentStatus status) {
         this.status = status;
         this.updatedAt = Instant.now();
@@ -81,15 +79,15 @@ public class Incident {
         return type;
     }
 
-    public int getPeopleAffected() {
+    public Integer getPeopleAffected() {
         return peopleAffected;
     }
 
-    public double getLatitude() {
+    public Double getLatitude() {
         return latitude;
     }
 
-    public double getLongitude() {
+    public Double getLongitude() {
         return longitude;
     }
 
