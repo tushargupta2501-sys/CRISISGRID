@@ -10,10 +10,17 @@ import com.crisisgrid.intelligence.provider.IncidentIntelligenceProvider;
 import com.crisisgrid.intelligence.repository.IncidentAnalysisRepository;
 import com.crisisgrid.incident.domain.Incident;
 import com.crisisgrid.incident.repository.IncidentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 @Service
 public class IncidentIntelligenceService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(IncidentIntelligenceService.class);
 
     private final IncidentIntelligenceProvider intelligenceProvider;
     private final IncidentRepository incidentRepository;
@@ -29,7 +36,7 @@ public class IncidentIntelligenceService {
         this.analysisRepository = analysisRepository;
     }
 
-    public IncidentAnalysis analyzeIncident(java.util.UUID incidentId) {
+    public IncidentAnalysis analyzeIncident(UUID incidentId) {
 
         // Step 1: Retrieve the original incident
         Incident incident = incidentRepository.findById(incidentId)
@@ -46,6 +53,14 @@ public class IncidentIntelligenceService {
         try {
             response = intelligenceProvider.analyzeIncident(request);
         } catch (Exception exception) {
+
+            // Log the original exception for debugging
+            log.error(
+                    "AI provider failed while analyzing incident {}",
+                    incidentId,
+                    exception
+            );
+
             throw new IncidentIntelligenceException(
                     "AI incident analysis is currently unavailable.",
                     exception

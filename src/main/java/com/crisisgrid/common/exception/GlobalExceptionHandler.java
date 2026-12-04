@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 
 import java.time.Instant;
-
+import com.crisisgrid.duplicate.exception.InvalidDuplicateReviewException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -187,4 +187,22 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(errorResponse);
     }
+    @ExceptionHandler(InvalidDuplicateReviewException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidDuplicateReview(
+            InvalidDuplicateReviewException exception,
+            HttpServletRequest request
+    ) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                Instant.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(response);
+    }
+
 }
