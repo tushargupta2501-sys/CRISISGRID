@@ -2,6 +2,7 @@
 package com.crisisgrid.incident.repository;
 
 import com.crisisgrid.incident.domain.Incident;
+import com.crisisgrid.incident.domain.IncidentStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,4 +15,10 @@ public interface IncidentRepository {
     Optional<Incident> findById(UUID id);
 
     List<Incident> findAll();
+
+    boolean updateStatusIfCurrent(
+            UUID id,
+            IncidentStatus expectedStatus,
+            IncidentStatus newStatus
+    );
 }

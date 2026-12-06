@@ -59,7 +59,6 @@ public class ResourceService {
             UUID id,
             ResourceStatus requestedStatus
     ) {
-
         Resource resource = resourceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Resource not found with ID: " + id
@@ -97,9 +96,23 @@ public class ResourceService {
             );
         }
 
-        resource.updateStatus(requestedStatus);
+        boolean updated = resourceRepository.updateStatusIfCurrent(
+                id,
+                currentStatus,
+                requestedStatus
+        );
 
-        Resource updatedResource = resourceRepository.save(resource);
+        if (!updated) {
+            throw new InvalidResourceStatusTransitionException(
+                    "Resource status changed before the update could be completed. "
+                            + "Please retrieve the latest resource status and retry."
+            );
+        }
+
+        Resource updatedResource = resourceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Resource not found with ID: " + id
+                ));
 
         return new ResourceResponse(updatedResource);
     }

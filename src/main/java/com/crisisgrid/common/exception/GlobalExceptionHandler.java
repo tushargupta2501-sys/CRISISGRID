@@ -21,6 +21,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import java.time.Instant;
 import com.crisisgrid.duplicate.exception.InvalidDuplicateReviewException;
+import com.crisisgrid.dispatch.exception.ResourceReservationException;
+import com.crisisgrid.dispatch.exception.ResponderReservationException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -203,6 +205,37 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(response);
+    }
+    @ExceptionHandler(ResourceReservationException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceReservationException(
+            ResourceReservationException exception,
+            HttpServletRequest request
+    ) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                Instant.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(ResponderReservationException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponderReservationException(
+            ResponderReservationException exception,
+            HttpServletRequest request
+    ) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                Instant.now(),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
 }

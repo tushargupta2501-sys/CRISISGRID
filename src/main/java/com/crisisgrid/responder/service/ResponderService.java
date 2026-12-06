@@ -53,11 +53,11 @@ public class ResponderService {
         return new ResponderResponse(responder);
     }
 
+
     public ResponderResponse updateResponderStatus(
             UUID id,
             ResponderStatus requestedStatus
     ) {
-
         Responder responder = responderRepository.findById(id)
                 .orElseThrow(() -> new ResponderNotFoundException(
                         "Responder not found with ID: " + id
@@ -66,7 +66,6 @@ public class ResponderService {
         ResponderStatus currentStatus = responder.getStatus();
 
         boolean validTransition = switch (currentStatus) {
-
             case AVAILABLE -> requestedStatus == ResponderStatus.ASSIGNED
                     || requestedStatus == ResponderStatus.OFF_DUTY
                     || requestedStatus == ResponderStatus.ON_LEAVE
@@ -93,10 +92,25 @@ public class ResponderService {
             );
         }
 
-        responder.updateStatus(requestedStatus);
+        boolean updated = responderRepository.updateStatusIfCurrent(
+                id,
+                currentStatus,
+                requestedStatus
+        );
 
-        Responder updatedResponder = responderRepository.save(responder);
+        if (!updated) {
+            throw new InvalidResponderStatusTransitionException(
+                    "Responder status changed before the update could be completed. "
+                            + "Please retrieve the latest responder status and retry."
+            );
+        }
+
+        Responder updatedResponder = responderRepository.findById(id)
+                .orElseThrow(() -> new ResponderNotFoundException(
+                        "Responder not found with ID: " + id
+                ));
 
         return new ResponderResponse(updatedResponder);
     }
+
 }
