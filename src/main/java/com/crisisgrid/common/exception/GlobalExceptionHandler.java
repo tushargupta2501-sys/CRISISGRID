@@ -1,35 +1,29 @@
 
 package com.crisisgrid.common.exception;
-import org.springframework.http.converter.HttpMessageNotReadableException;
+
+import com.crisisgrid.dispatch.exception.ResponderReservationException;
+import com.crisisgrid.dispatch.exception.ResourceReservationException;
+import com.crisisgrid.duplicate.exception.InvalidDuplicateReviewException;
+import com.crisisgrid.intelligence.exception.IncidentIntelligenceException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
-import com.crisisgrid.common.exception.InvalidResourceStatusTransitionException;
-import com.crisisgrid.common.exception.ResponderNotFoundException;
-import com.crisisgrid.common.exception.InvalidResponderStatusTransitionException;
-import com.crisisgrid.intelligence.exception.IncidentIntelligenceException;
-import org.springframework.http.HttpStatus;
-import java.time.Instant;
-import jakarta.servlet.http.HttpServletRequest;
-
 
 import java.time.Instant;
-import com.crisisgrid.duplicate.exception.InvalidDuplicateReviewException;
-import com.crisisgrid.dispatch.exception.ResourceReservationException;
-import com.crisisgrid.dispatch.exception.ResponderReservationException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger logger =
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // Handles custom incident-not-found exceptions
     @ExceptionHandler(IncidentNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleIncidentNotFound(
             IncidentNotFoundException exception,
@@ -42,7 +36,30 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Handles invalid incident lifecycle transitions
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(ResponderNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponderNotFound(
+            ResponderNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request
+        );
+    }
+
     @ExceptionHandler(InvalidStatusTransitionException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidTransition(
             InvalidStatusTransitionException exception,
@@ -55,7 +72,30 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Handles Spring ResponseStatusException errors
+    @ExceptionHandler(InvalidResourceStatusTransitionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidResourceTransition(
+            InvalidResourceStatusTransitionException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(InvalidResponderStatusTransitionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidResponderTransition(
+            InvalidResponderStatusTransitionException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiErrorResponse> handleResponseStatusException(
             ResponseStatusException exception,
@@ -72,7 +112,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Handles request DTO validation failures
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationException(
             MethodArgumentNotValidException exception,
@@ -92,7 +131,90 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Handles unexpected application errors
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidJson(
+            HttpMessageNotReadableException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Invalid JSON request or unsupported field value",
+                request
+        );
+    }
+
+    @ExceptionHandler(IncidentIntelligenceException.class)
+    public ResponseEntity<ApiErrorResponse> handleIncidentIntelligenceException(
+            IncidentIntelligenceException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(InvalidDuplicateReviewException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidDuplicateReview(
+            InvalidDuplicateReviewException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(ResourceReservationException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceReservationException(
+            ResourceReservationException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(ResponderReservationException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponderReservationException(
+            ResponderReservationException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
+            IllegalArgumentException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalState(
+            IllegalStateException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request
+        );
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedException(
             Exception exception,
@@ -110,7 +232,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Creates a consistent error response for all handlers
     private ResponseEntity<ApiErrorResponse> buildErrorResponse(
             HttpStatus status,
             String message,
@@ -126,116 +247,4 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(status).body(response);
     }
-    @ExceptionHandler(InvalidResourceStatusTransitionException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidResourceTransition(
-            InvalidResourceStatusTransitionException exception,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                request
-        );
-    }
-    @ExceptionHandler(ResponderNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleResponderNotFound(
-            ResponderNotFoundException exception,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.NOT_FOUND,
-                exception.getMessage(),
-                request
-        );
-    }
-
-    @ExceptionHandler(InvalidResponderStatusTransitionException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidResponderTransition(
-            InvalidResponderStatusTransitionException exception,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                request
-        );
-    }
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidJson(
-            HttpMessageNotReadableException exception,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.BAD_REQUEST,
-                "Invalid JSON request or unsupported field value",
-                request
-        );
-    }
-    @ExceptionHandler(IncidentIntelligenceException.class)
-    public ResponseEntity<ApiErrorResponse> handleIncidentIntelligenceException(
-            IncidentIntelligenceException exception,
-            HttpServletRequest request
-    ) {
-
-        ApiErrorResponse errorResponse = new ApiErrorResponse(
-                Instant.now(),
-                HttpStatus.SERVICE_UNAVAILABLE.value(),
-                HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(),
-                exception.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(errorResponse);
-    }
-    @ExceptionHandler(InvalidDuplicateReviewException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidDuplicateReview(
-            InvalidDuplicateReviewException exception,
-            HttpServletRequest request
-    ) {
-        ApiErrorResponse response = new ApiErrorResponse(
-                Instant.now(),
-                HttpStatus.CONFLICT.value(),
-                HttpStatus.CONFLICT.getReasonPhrase(),
-                exception.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(response);
-    }
-    @ExceptionHandler(ResourceReservationException.class)
-    public ResponseEntity<ApiErrorResponse> handleResourceReservationException(
-            ResourceReservationException exception,
-            HttpServletRequest request
-    ) {
-        ApiErrorResponse response = new ApiErrorResponse(
-                Instant.now(),
-                HttpStatus.CONFLICT.value(),
-                HttpStatus.CONFLICT.getReasonPhrase(),
-                exception.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
-    }
-
-    @ExceptionHandler(ResponderReservationException.class)
-    public ResponseEntity<ApiErrorResponse> handleResponderReservationException(
-            ResponderReservationException exception,
-            HttpServletRequest request
-    ) {
-        ApiErrorResponse response = new ApiErrorResponse(
-                Instant.now(),
-                HttpStatus.CONFLICT.value(),
-                HttpStatus.CONFLICT.getReasonPhrase(),
-                exception.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
-    }
-
 }
