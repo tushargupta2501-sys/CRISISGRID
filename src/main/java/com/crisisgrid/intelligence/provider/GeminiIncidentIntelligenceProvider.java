@@ -1,18 +1,24 @@
-
 package com.crisisgrid.intelligence.provider;
 
 import com.crisisgrid.intelligence.dto.IncidentIntelligenceRequest;
 import com.crisisgrid.intelligence.dto.IncidentIntelligenceResponse;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(
+        name = "spring.ai.model.chat",
+        havingValue = "google-genai"
+)
 public class GeminiIncidentIntelligenceProvider
         implements IncidentIntelligenceProvider {
 
     private final ChatClient chatClient;
 
-    public GeminiIncidentIntelligenceProvider(ChatClient.Builder chatClientBuilder) {
+    public GeminiIncidentIntelligenceProvider(
+            ChatClient.Builder chatClientBuilder
+    ) {
         this.chatClient = chatClientBuilder.build();
     }
 
@@ -20,7 +26,6 @@ public class GeminiIncidentIntelligenceProvider
     public IncidentIntelligenceResponse analyzeIncident(
             IncidentIntelligenceRequest request
     ) {
-
         return chatClient.prompt()
                 .system("""
                         You are an emergency incident analysis assistant

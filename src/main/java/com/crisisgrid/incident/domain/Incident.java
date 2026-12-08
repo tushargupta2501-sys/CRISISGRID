@@ -102,4 +102,27 @@ public class Incident {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+    public static Incident reconstruct(
+            UUID id,
+            String description,
+            IncidentType type,
+            Integer peopleAffected,
+            Double latitude,
+            Double longitude,
+            IncidentStatus status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        return new Incident(
+                id,
+                description,
+                type,
+                peopleAffected,
+                latitude,
+                longitude,
+                status,
+                createdAt,
+                updatedAt
+        );
+    }
 }

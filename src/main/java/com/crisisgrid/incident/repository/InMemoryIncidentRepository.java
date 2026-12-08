@@ -1,9 +1,7 @@
-
 package com.crisisgrid.incident.repository;
 
 import com.crisisgrid.incident.domain.Incident;
 import com.crisisgrid.incident.domain.IncidentStatus;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
@@ -12,7 +10,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@Repository
 public class InMemoryIncidentRepository implements IncidentRepository {
 
     private final Map<UUID, Incident> incidents = new ConcurrentHashMap<>();
