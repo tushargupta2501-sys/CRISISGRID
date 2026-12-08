@@ -3,7 +3,6 @@ package com.crisisgrid.responder.repository;
 
 import com.crisisgrid.responder.domain.Responder;
 import com.crisisgrid.responder.domain.ResponderStatus;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
@@ -12,7 +11,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@Repository
 public class InMemoryResponderRepository implements ResponderRepository {
 
     private final Map<UUID, Responder> responders = new ConcurrentHashMap<>();

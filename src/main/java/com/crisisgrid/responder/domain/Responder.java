@@ -52,6 +52,26 @@ public class Responder {
         );
     }
 
+    public static Responder reconstruct(
+            UUID id,
+            String name,
+            ResponderType type,
+            String contactNumber,
+            ResponderStatus status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        return new Responder(
+                id,
+                name,
+                type,
+                contactNumber,
+                status,
+                createdAt,
+                updatedAt
+        );
+    }
+
     public void updateStatus(ResponderStatus status) {
         this.status = status;
         this.updatedAt = Instant.now();
