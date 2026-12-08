@@ -1,9 +1,7 @@
-
 package com.crisisgrid.resources.repository;
 
 import com.crisisgrid.resources.domain.Resource;
 import com.crisisgrid.resources.domain.ResourceStatus;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
@@ -12,7 +10,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@Repository
 public class InMemoryResourceRepository implements ResourceRepository {
 
     private final Map<UUID, Resource> resources = new ConcurrentHashMap<>();

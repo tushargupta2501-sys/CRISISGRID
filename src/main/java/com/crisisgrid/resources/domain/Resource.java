@@ -57,6 +57,28 @@ public class Resource {
         );
     }
 
+    public static Resource reconstruct(
+            UUID id,
+            String name,
+            ResourceType type,
+            double latitude,
+            double longitude,
+            ResourceStatus status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        return new Resource(
+                id,
+                name,
+                type,
+                latitude,
+                longitude,
+                status,
+                createdAt,
+                updatedAt
+        );
+    }
+
     public void updateStatus(ResourceStatus status) {
         this.status = status;
         this.updatedAt = Instant.now();
