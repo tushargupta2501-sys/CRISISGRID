@@ -2,14 +2,12 @@
 package com.crisisgrid.hospital.repository;
 
 import com.crisisgrid.hospital.domain.Hospital;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Repository
 public class InMemoryHospitalRepository implements HospitalRepository {
 
     private final ConcurrentHashMap<UUID, Hospital> hospitals =

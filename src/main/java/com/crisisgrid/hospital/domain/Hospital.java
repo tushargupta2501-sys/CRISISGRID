@@ -82,6 +82,38 @@ public class Hospital {
         );
     }
 
+    public static Hospital reconstruct(
+            UUID id,
+            String name,
+            String address,
+            String contactNumber,
+            double latitude,
+            double longitude,
+            int totalBeds,
+            int availableBeds,
+            int emergencyBeds,
+            int availableEmergencyBeds,
+            HospitalStatus status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        return new Hospital(
+                id,
+                name,
+                address,
+                contactNumber,
+                latitude,
+                longitude,
+                totalBeds,
+                availableBeds,
+                emergencyBeds,
+                availableEmergencyBeds,
+                status,
+                createdAt,
+                updatedAt
+        );
+    }
+
     public void updateBedAvailability(
             int availableBeds,
             int availableEmergencyBeds
