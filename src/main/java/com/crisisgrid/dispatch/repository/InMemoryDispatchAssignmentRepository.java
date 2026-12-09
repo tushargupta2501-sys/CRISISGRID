@@ -3,7 +3,6 @@ package com.crisisgrid.dispatch.repository;
 
 import com.crisisgrid.dispatch.domain.DispatchAssignment;
 import com.crisisgrid.dispatch.domain.DispatchStatus;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
-@Repository
 public class InMemoryDispatchAssignmentRepository
         implements DispatchAssignmentRepository {
 

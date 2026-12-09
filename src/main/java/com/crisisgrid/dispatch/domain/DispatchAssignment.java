@@ -26,6 +26,9 @@ public class DispatchAssignment {
             UUID responderId,
             DispatchStatus status,
             Instant assignedAt,
+            Instant dispatchedAt,
+            Instant completedAt,
+            Instant cancelledAt,
             Instant updatedAt
     ) {
         this.id = id;
@@ -34,6 +37,9 @@ public class DispatchAssignment {
         this.responderId = responderId;
         this.status = status;
         this.assignedAt = assignedAt;
+        this.dispatchedAt = dispatchedAt;
+        this.completedAt = completedAt;
+        this.cancelledAt = cancelledAt;
         this.updatedAt = updatedAt;
     }
 
@@ -51,7 +57,36 @@ public class DispatchAssignment {
                 responderId,
                 DispatchStatus.ASSIGNED,
                 now,
+                null,
+                null,
+                null,
                 now
+        );
+    }
+
+    public static DispatchAssignment reconstruct(
+            UUID id,
+            UUID incidentId,
+            UUID resourceId,
+            UUID responderId,
+            DispatchStatus status,
+            Instant assignedAt,
+            Instant dispatchedAt,
+            Instant completedAt,
+            Instant cancelledAt,
+            Instant updatedAt
+    ) {
+        return new DispatchAssignment(
+                id,
+                incidentId,
+                resourceId,
+                responderId,
+                status,
+                assignedAt,
+                dispatchedAt,
+                completedAt,
+                cancelledAt,
+                updatedAt
         );
     }
 

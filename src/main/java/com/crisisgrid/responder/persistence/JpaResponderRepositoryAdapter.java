@@ -26,7 +26,6 @@ public class JpaResponderRepositoryAdapter implements ResponderRepository {
     @Override
     public Responder save(Responder responder) {
         ResponderJpaEntity entity = new ResponderJpaEntity(responder);
-
         return springDataRepository.save(entity).toDomain();
     }
 
@@ -62,6 +61,7 @@ public class JpaResponderRepositoryAdapter implements ResponderRepository {
     }
 
     @Override
+    @Transactional
     public boolean assignIfAvailable(UUID id) {
         return updateStatusIfCurrent(
                 id,

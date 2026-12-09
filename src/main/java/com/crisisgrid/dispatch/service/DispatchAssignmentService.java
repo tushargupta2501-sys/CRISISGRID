@@ -58,9 +58,7 @@ public class DispatchAssignmentService {
         this.assignmentRepository = assignmentRepository;
     }
 
-    // --------------------------------------------------
     // CREATE ASSIGNMENT
-    // --------------------------------------------------
 
     public DispatchAssignment createAssignment(UUID incidentId) {
 
@@ -82,7 +80,6 @@ public class DispatchAssignmentService {
         }
 
         try {
-
             List<DispatchCandidate> candidates =
                     candidateSelectionService.findDispatchCandidates(
                             incident,
@@ -97,7 +94,6 @@ public class DispatchAssignmentService {
             }
 
             for (DispatchCandidate candidate : candidates) {
-
                 DispatchAssignment assignment =
                         tryCandidate(incidentId, candidate);
 
@@ -133,7 +129,6 @@ public class DispatchAssignmentService {
             UUID incidentId,
             DispatchCandidate candidate
     ) {
-
         UUID resourceId =
                 candidate.resourceCandidate().resource().getId();
 
@@ -146,7 +141,6 @@ public class DispatchAssignmentService {
         DispatchAssignment assignment = null;
 
         try {
-
             resourceReservationService.reserveResource(resourceId);
             resourceReserved = true;
 
@@ -190,7 +184,6 @@ public class DispatchAssignmentService {
                 ResourceReservationException
                 | ResponderReservationException exception
         ) {
-
             rollback(
                     resourceId,
                     responderId,
@@ -203,7 +196,6 @@ public class DispatchAssignmentService {
             return null;
 
         } catch (RuntimeException exception) {
-
             rollback(
                     resourceId,
                     responderId,
@@ -217,9 +209,7 @@ public class DispatchAssignmentService {
         }
     }
 
-    // --------------------------------------------------
     // DISPATCH ASSIGNMENT
-    // --------------------------------------------------
 
     public DispatchAssignment dispatchAssignment(UUID assignmentId) {
 
@@ -234,7 +224,6 @@ public class DispatchAssignmentService {
         boolean incidentUpdated = false;
 
         try {
-
             resourceUpdated = resourceRepository.updateStatusIfCurrent(
                     resourceId,
                     ResourceStatus.RESERVED,
@@ -309,9 +298,7 @@ public class DispatchAssignmentService {
         }
     }
 
-    // --------------------------------------------------
     // MARK EN ROUTE
-    // --------------------------------------------------
 
     public DispatchAssignment markEnRoute(UUID assignmentId) {
 
@@ -323,7 +310,6 @@ public class DispatchAssignmentService {
         boolean resourceUpdated = false;
 
         try {
-
             resourceUpdated = resourceRepository.updateStatusIfCurrent(
                     resourceId,
                     ResourceStatus.ASSIGNED,
@@ -361,9 +347,7 @@ public class DispatchAssignmentService {
         }
     }
 
-    // --------------------------------------------------
     // MARK ARRIVAL
-    // --------------------------------------------------
 
     public DispatchAssignment markArrived(UUID assignmentId) {
 
@@ -377,7 +361,6 @@ public class DispatchAssignmentService {
         boolean responderUpdated = false;
 
         try {
-
             resourceUpdated = resourceRepository.updateStatusIfCurrent(
                     resourceId,
                     ResourceStatus.EN_ROUTE,
@@ -433,9 +416,7 @@ public class DispatchAssignmentService {
         }
     }
 
-    // --------------------------------------------------
     // COMPLETE ASSIGNMENT
-    // --------------------------------------------------
 
     public DispatchAssignment completeAssignment(UUID assignmentId) {
 
@@ -450,7 +431,6 @@ public class DispatchAssignmentService {
         boolean incidentUpdated = false;
 
         try {
-
             resourceUpdated = resourceRepository.updateStatusIfCurrent(
                     resourceId,
                     ResourceStatus.ON_SCENE,
@@ -525,9 +505,7 @@ public class DispatchAssignmentService {
         }
     }
 
-    // --------------------------------------------------
     // CANCEL ASSIGNMENT
-    // --------------------------------------------------
 
     public DispatchAssignment cancelAssignment(UUID assignmentId) {
 
@@ -542,7 +520,6 @@ public class DispatchAssignmentService {
         boolean incidentUpdated = false;
 
         try {
-
             resourceUpdated = resourceRepository.updateStatusIfCurrent(
                     resourceId,
                     ResourceStatus.RESERVED,
@@ -617,12 +594,15 @@ public class DispatchAssignmentService {
         }
     }
 
-    // --------------------------------------------------
+    // RETRIEVE ASSIGNMENT
+
+    public DispatchAssignment getAssignment(UUID assignmentId) {
+        return findAssignment(assignmentId);
+    }
+
     // LOOKUP AND ERROR HELPERS
-    // --------------------------------------------------
 
     private DispatchAssignment findAssignment(UUID assignmentId) {
-
         return assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -637,9 +617,7 @@ public class DispatchAssignmentService {
         );
     }
 
-    // --------------------------------------------------
     // COMPENSATING ROLLBACK HELPERS
-    // --------------------------------------------------
 
     private void restoreResource(
             UUID id,
@@ -647,17 +625,13 @@ public class DispatchAssignmentService {
             ResourceStatus replacement
     ) {
         boolean restored = resourceRepository.updateStatusIfCurrent(
-                id,
-                expected,
-                replacement
+                id, expected, replacement
         );
 
         if (!restored) {
             log.error(
                     "Could not restore resource {} from {} to {}",
-                    id,
-                    expected,
-                    replacement
+                    id, expected, replacement
             );
         }
     }
@@ -668,17 +642,13 @@ public class DispatchAssignmentService {
             ResponderStatus replacement
     ) {
         boolean restored = responderRepository.updateStatusIfCurrent(
-                id,
-                expected,
-                replacement
+                id, expected, replacement
         );
 
         if (!restored) {
             log.error(
                     "Could not restore responder {} from {} to {}",
-                    id,
-                    expected,
-                    replacement
+                    id, expected, replacement
             );
         }
     }
@@ -689,24 +659,18 @@ public class DispatchAssignmentService {
             IncidentStatus replacement
     ) {
         boolean restored = incidentRepository.updateStatusIfCurrent(
-                id,
-                expected,
-                replacement
+                id, expected, replacement
         );
 
         if (!restored) {
             log.error(
                     "Could not restore incident {} from {} to {}",
-                    id,
-                    expected,
-                    replacement
+                    id, expected, replacement
             );
         }
     }
 
-    // --------------------------------------------------
     // ASSIGNMENT CREATION ROLLBACK
-    // --------------------------------------------------
 
     private void rollback(
             UUID resourceId,
@@ -716,12 +680,10 @@ public class DispatchAssignmentService {
             DispatchAssignment assignment,
             boolean assignmentSaved
     ) {
-
         if (assignmentSaved && assignment != null) {
             try {
                 assignment.cancel();
                 assignmentRepository.save(assignment);
-
             } catch (RuntimeException exception) {
                 log.error(
                         "Failed to cancel dispatch assignment {}",
@@ -734,7 +696,6 @@ public class DispatchAssignmentService {
         if (responderAssigned) {
             try {
                 responderReservationService.releaseResponder(responderId);
-
             } catch (RuntimeException exception) {
                 log.error(
                         "Failed to release responder {}",
@@ -747,7 +708,6 @@ public class DispatchAssignmentService {
         if (resourceReserved) {
             try {
                 resourceReservationService.releaseResource(resourceId);
-
             } catch (RuntimeException exception) {
                 log.error(
                         "Failed to release resource {}",

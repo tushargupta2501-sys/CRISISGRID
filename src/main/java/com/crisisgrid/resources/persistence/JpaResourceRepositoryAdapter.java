@@ -1,3 +1,4 @@
+
 package com.crisisgrid.resources.persistence;
 
 import com.crisisgrid.resources.domain.Resource;
@@ -25,9 +26,7 @@ public class JpaResourceRepositoryAdapter implements ResourceRepository {
     @Override
     public Resource save(Resource resource) {
         ResourceJpaEntity entity = new ResourceJpaEntity(resource);
-
         ResourceJpaEntity savedEntity = jpaRepository.save(entity);
-
         return savedEntity.toDomain();
     }
 
@@ -46,6 +45,7 @@ public class JpaResourceRepositoryAdapter implements ResourceRepository {
     }
 
     @Override
+    @Transactional
     public boolean reserveIfAvailable(UUID id) {
         return updateStatusIfCurrent(
                 id,
