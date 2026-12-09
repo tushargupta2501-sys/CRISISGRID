@@ -32,6 +32,15 @@ public class DispatchController {
         return new DispatchAssignmentResponse(assignment);
     }
 
+    @GetMapping("/dispatch/{assignmentId}")
+    public DispatchAssignmentResponse getAssignment(
+            @PathVariable UUID assignmentId
+    ) {
+        return toResponse(
+                dispatchAssignmentService.getAssignment(assignmentId)
+        );
+    }
+
     @PatchMapping("/dispatch/{assignmentId}/dispatch")
     public DispatchAssignmentResponse dispatchAssignment(
             @PathVariable UUID assignmentId

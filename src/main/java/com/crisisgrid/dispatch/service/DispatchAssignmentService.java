@@ -304,36 +304,80 @@ public class DispatchAssignmentService {
 
         DispatchAssignment assignment = findAssignment(assignmentId);
 
+        if (assignment.getStatus() == DispatchStatus.EN_ROUTE) {
+            return assignment;
+        }
+
+        if (assignment.getStatus() != DispatchStatus.DISPATCHED) {
+            throw conflict(
+                    "Only DISPATCHED assignments can be marked EN_ROUTE."
+            );
+        }
+
         UUID resourceId = assignment.getResourceId();
         UUID incidentId = assignment.getIncidentId();
 
         boolean resourceUpdated = false;
+        boolean incidentUpdated = false;
 
         try {
-            resourceUpdated = resourceRepository.updateStatusIfCurrent(
+            TransitionResult resourceResult = transitionResource(
                     resourceId,
                     ResourceStatus.ASSIGNED,
                     ResourceStatus.EN_ROUTE
             );
 
-            if (!resourceUpdated) {
-                throw conflict("Resource is not in ASSIGNED status.");
+            if (resourceResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Resource must be ASSIGNED or already EN_ROUTE."
+                );
             }
 
-            boolean incidentUpdated =
-                    incidentRepository.updateStatusIfCurrent(
-                            incidentId,
-                            IncidentStatus.DISPATCHED,
-                            IncidentStatus.EN_ROUTE
-                    );
+            resourceUpdated = resourceResult == TransitionResult.UPDATED;
 
-            if (!incidentUpdated) {
-                throw conflict("Incident is not in DISPATCHED status.");
+            TransitionResult incidentResult = transitionIncident(
+                    incidentId,
+                    IncidentStatus.DISPATCHED,
+                    IncidentStatus.EN_ROUTE
+            );
+
+            if (incidentResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Incident must be DISPATCHED or already EN_ROUTE."
+                );
+            }
+
+            incidentUpdated = incidentResult == TransitionResult.UPDATED;
+
+            boolean assignmentUpdated = assignmentRepository.updateIfStatus(
+                    assignmentId,
+                    DispatchStatus.DISPATCHED,
+                    DispatchAssignment::markEnRoute
+            );
+
+            if (!assignmentUpdated) {
+                DispatchAssignment latest = findAssignment(assignmentId);
+
+                if (latest.getStatus() == DispatchStatus.EN_ROUTE) {
+                    return latest;
+                }
+
+                throw conflict(
+                        "Assignment could not be moved to EN_ROUTE."
+                );
             }
 
             return findAssignment(assignmentId);
 
         } catch (RuntimeException exception) {
+
+            if (incidentUpdated) {
+                restoreIncident(
+                        incidentId,
+                        IncidentStatus.EN_ROUTE,
+                        IncidentStatus.DISPATCHED
+                );
+            }
 
             if (resourceUpdated) {
                 restoreResource(
@@ -353,48 +397,96 @@ public class DispatchAssignmentService {
 
         DispatchAssignment assignment = findAssignment(assignmentId);
 
+        if (assignment.getStatus() == DispatchStatus.ON_SCENE) {
+            return assignment;
+        }
+
+        if (assignment.getStatus() != DispatchStatus.EN_ROUTE) {
+            throw conflict(
+                    "Only EN_ROUTE assignments can be marked ON_SCENE."
+            );
+        }
+
         UUID resourceId = assignment.getResourceId();
         UUID responderId = assignment.getResponderId();
         UUID incidentId = assignment.getIncidentId();
 
         boolean resourceUpdated = false;
         boolean responderUpdated = false;
+        boolean incidentUpdated = false;
 
         try {
-            resourceUpdated = resourceRepository.updateStatusIfCurrent(
+            TransitionResult resourceResult = transitionResource(
                     resourceId,
                     ResourceStatus.EN_ROUTE,
                     ResourceStatus.ON_SCENE
             );
 
-            if (!resourceUpdated) {
-                throw conflict("Resource is not in EN_ROUTE status.");
+            if (resourceResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Resource must be EN_ROUTE or already ON_SCENE."
+                );
             }
 
-            responderUpdated = responderRepository.updateStatusIfCurrent(
+            resourceUpdated = resourceResult == TransitionResult.UPDATED;
+
+            TransitionResult responderResult = transitionResponder(
                     responderId,
                     ResponderStatus.ON_DUTY,
                     ResponderStatus.BUSY
             );
 
-            if (!responderUpdated) {
-                throw conflict("Responder is not in ON_DUTY status.");
+            if (responderResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Responder must be ON_DUTY or already BUSY."
+                );
             }
 
-            boolean incidentUpdated =
-                    incidentRepository.updateStatusIfCurrent(
-                            incidentId,
-                            IncidentStatus.EN_ROUTE,
-                            IncidentStatus.ON_SCENE
-                    );
+            responderUpdated = responderResult == TransitionResult.UPDATED;
 
-            if (!incidentUpdated) {
-                throw conflict("Incident is not in EN_ROUTE status.");
+            TransitionResult incidentResult = transitionIncident(
+                    incidentId,
+                    IncidentStatus.EN_ROUTE,
+                    IncidentStatus.ON_SCENE
+            );
+
+            if (incidentResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Incident must be EN_ROUTE or already ON_SCENE."
+                );
+            }
+
+            incidentUpdated = incidentResult == TransitionResult.UPDATED;
+
+            boolean assignmentUpdated = assignmentRepository.updateIfStatus(
+                    assignmentId,
+                    DispatchStatus.EN_ROUTE,
+                    DispatchAssignment::markArrived
+            );
+
+            if (!assignmentUpdated) {
+                DispatchAssignment latest = findAssignment(assignmentId);
+
+                if (latest.getStatus() == DispatchStatus.ON_SCENE) {
+                    return latest;
+                }
+
+                throw conflict(
+                        "Assignment could not be moved to ON_SCENE."
+                );
             }
 
             return findAssignment(assignmentId);
 
         } catch (RuntimeException exception) {
+
+            if (incidentUpdated) {
+                restoreIncident(
+                        incidentId,
+                        IncidentStatus.ON_SCENE,
+                        IncidentStatus.EN_ROUTE
+                );
+            }
 
             if (responderUpdated) {
                 restoreResponder(
@@ -422,6 +514,16 @@ public class DispatchAssignmentService {
 
         DispatchAssignment assignment = findAssignment(assignmentId);
 
+        if (assignment.getStatus() == DispatchStatus.COMPLETED) {
+            return assignment;
+        }
+
+        if (assignment.getStatus() != DispatchStatus.ON_SCENE) {
+            throw conflict(
+                    "Only ON_SCENE assignments can be completed."
+            );
+        }
+
         UUID resourceId = assignment.getResourceId();
         UUID responderId = assignment.getResponderId();
         UUID incidentId = assignment.getIncidentId();
@@ -431,45 +533,63 @@ public class DispatchAssignmentService {
         boolean incidentUpdated = false;
 
         try {
-            resourceUpdated = resourceRepository.updateStatusIfCurrent(
+            TransitionResult resourceResult = transitionResource(
                     resourceId,
                     ResourceStatus.ON_SCENE,
                     ResourceStatus.AVAILABLE
             );
 
-            if (!resourceUpdated) {
-                throw conflict("Resource is not in ON_SCENE status.");
+            if (resourceResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Resource must be ON_SCENE or already AVAILABLE."
+                );
             }
 
-            responderUpdated = responderRepository.updateStatusIfCurrent(
+            resourceUpdated = resourceResult == TransitionResult.UPDATED;
+
+            TransitionResult responderResult = transitionResponder(
                     responderId,
                     ResponderStatus.BUSY,
                     ResponderStatus.AVAILABLE
             );
 
-            if (!responderUpdated) {
-                throw conflict("Responder is not in BUSY status.");
+            if (responderResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Responder must be BUSY or already AVAILABLE."
+                );
             }
 
-            incidentUpdated = incidentRepository.updateStatusIfCurrent(
+            responderUpdated = responderResult == TransitionResult.UPDATED;
+
+            TransitionResult incidentResult = transitionIncident(
                     incidentId,
                     IncidentStatus.ON_SCENE,
                     IncidentStatus.RESOLVED
             );
 
-            if (!incidentUpdated) {
-                throw conflict("Incident is not in ON_SCENE status.");
+            if (incidentResult == TransitionResult.FAILED) {
+                throw conflict(
+                        "Incident must be ON_SCENE or already RESOLVED."
+                );
             }
+
+            incidentUpdated = incidentResult == TransitionResult.UPDATED;
 
             boolean assignmentUpdated = assignmentRepository.updateIfStatus(
                     assignmentId,
-                    DispatchStatus.DISPATCHED,
+                    DispatchStatus.ON_SCENE,
                     DispatchAssignment::complete
             );
 
             if (!assignmentUpdated) {
+                DispatchAssignment latest = findAssignment(assignmentId);
+
+                if (latest.getStatus() == DispatchStatus.COMPLETED) {
+                    return latest;
+                }
+
                 throw conflict(
-                        "Assignment is no longer in DISPATCHED status."
+                        "Assignment could not be moved to COMPLETED."
                 );
             }
 
@@ -592,6 +712,68 @@ public class DispatchAssignmentService {
 
             throw exception;
         }
+    }
+
+    // STATUS TRANSITION HELPERS
+
+    private TransitionResult transitionResource(
+            UUID id,
+            ResourceStatus expected,
+            ResourceStatus target
+    ) {
+        if (resourceRepository.updateStatusIfCurrent(id, expected, target)) {
+            return TransitionResult.UPDATED;
+        }
+
+        boolean alreadyAtTarget = resourceRepository.findById(id)
+                .map(resource -> resource.getStatus() == target)
+                .orElse(false);
+
+        return alreadyAtTarget
+                ? TransitionResult.ALREADY_AT_TARGET
+                : TransitionResult.FAILED;
+    }
+
+    private TransitionResult transitionIncident(
+            UUID id,
+            IncidentStatus expected,
+            IncidentStatus target
+    ) {
+        if (incidentRepository.updateStatusIfCurrent(id, expected, target)) {
+            return TransitionResult.UPDATED;
+        }
+
+        boolean alreadyAtTarget = incidentRepository.findById(id)
+                .map(incident -> incident.getStatus() == target)
+                .orElse(false);
+
+        return alreadyAtTarget
+                ? TransitionResult.ALREADY_AT_TARGET
+                : TransitionResult.FAILED;
+    }
+
+    private TransitionResult transitionResponder(
+            UUID id,
+            ResponderStatus expected,
+            ResponderStatus target
+    ) {
+        if (responderRepository.updateStatusIfCurrent(id, expected, target)) {
+            return TransitionResult.UPDATED;
+        }
+
+        boolean alreadyAtTarget = responderRepository.findById(id)
+                .map(responder -> responder.getStatus() == target)
+                .orElse(false);
+
+        return alreadyAtTarget
+                ? TransitionResult.ALREADY_AT_TARGET
+                : TransitionResult.FAILED;
+    }
+
+    private enum TransitionResult {
+        UPDATED,
+        ALREADY_AT_TARGET,
+        FAILED
     }
 
     // RETRIEVE ASSIGNMENT

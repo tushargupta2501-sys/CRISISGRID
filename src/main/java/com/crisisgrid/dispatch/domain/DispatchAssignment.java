@@ -1,4 +1,3 @@
-
 package com.crisisgrid.dispatch.domain;
 
 import java.time.Instant;
@@ -104,10 +103,32 @@ public class DispatchAssignment {
         this.updatedAt = now;
     }
 
-    public void complete() {
+    public void markEnRoute() {
         if (status != DispatchStatus.DISPATCHED) {
             throw new IllegalStateException(
-                    "Only dispatched assignments can be completed."
+                    "Only dispatched assignments can be marked en route."
+            );
+        }
+
+        this.status = DispatchStatus.EN_ROUTE;
+        this.updatedAt = Instant.now();
+    }
+
+    public void markArrived() {
+        if (status != DispatchStatus.EN_ROUTE) {
+            throw new IllegalStateException(
+                    "Only assignments en route can be marked as arrived."
+            );
+        }
+
+        this.status = DispatchStatus.ON_SCENE;
+        this.updatedAt = Instant.now();
+    }
+
+    public void complete() {
+        if (status != DispatchStatus.ON_SCENE) {
+            throw new IllegalStateException(
+                    "Only assignments on scene can be completed."
             );
         }
 
