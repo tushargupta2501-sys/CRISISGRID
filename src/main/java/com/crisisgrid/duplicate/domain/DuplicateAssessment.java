@@ -1,3 +1,4 @@
+
 package com.crisisgrid.duplicate.domain;
 
 import java.time.Instant;
@@ -28,7 +29,33 @@ public class DuplicateAssessment {
             double overallSimilarity,
             DuplicateStatus status
     ) {
-        this.id = UUID.randomUUID();
+        this(
+                UUID.randomUUID(),
+                originalIncidentId,
+                suspectedDuplicateIncidentId,
+                textSimilarity,
+                geographicSimilarity,
+                timeSimilarity,
+                overallSimilarity,
+                status,
+                Instant.now(),
+                null
+        );
+    }
+
+    private DuplicateAssessment(
+            UUID id,
+            UUID originalIncidentId,
+            UUID suspectedDuplicateIncidentId,
+            double textSimilarity,
+            double geographicSimilarity,
+            double timeSimilarity,
+            double overallSimilarity,
+            DuplicateStatus status,
+            Instant assessedAt,
+            Instant reviewedAt
+    ) {
+        this.id = id;
         this.originalIncidentId = originalIncidentId;
         this.suspectedDuplicateIncidentId = suspectedDuplicateIncidentId;
         this.textSimilarity = textSimilarity;
@@ -36,7 +63,34 @@ public class DuplicateAssessment {
         this.timeSimilarity = timeSimilarity;
         this.overallSimilarity = overallSimilarity;
         this.status = status;
-        this.assessedAt = Instant.now();
+        this.assessedAt = assessedAt;
+        this.reviewedAt = reviewedAt;
+    }
+
+    public static DuplicateAssessment reconstruct(
+            UUID id,
+            UUID originalIncidentId,
+            UUID suspectedDuplicateIncidentId,
+            double textSimilarity,
+            double geographicSimilarity,
+            double timeSimilarity,
+            double overallSimilarity,
+            DuplicateStatus status,
+            Instant assessedAt,
+            Instant reviewedAt
+    ) {
+        return new DuplicateAssessment(
+                id,
+                originalIncidentId,
+                suspectedDuplicateIncidentId,
+                textSimilarity,
+                geographicSimilarity,
+                timeSimilarity,
+                overallSimilarity,
+                status,
+                assessedAt,
+                reviewedAt
+        );
     }
 
     public void confirm() {

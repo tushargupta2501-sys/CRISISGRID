@@ -1,7 +1,7 @@
+
 package com.crisisgrid.duplicate.repository;
 
 import com.crisisgrid.duplicate.domain.DuplicateAssessment;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -9,7 +9,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
-@Repository
 public class InMemoryDuplicateAssessmentRepository
         implements DuplicateAssessmentRepository {
 
@@ -29,7 +28,6 @@ public class InMemoryDuplicateAssessmentRepository
 
     @Override
     public List<DuplicateAssessment> findByIncidentId(UUID incidentId) {
-
         return assessments.values()
                 .stream()
                 .filter(assessment ->
