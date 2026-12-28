@@ -1,7 +1,9 @@
+
 package com.crisisgrid.incident.persistence;
 
 import com.crisisgrid.incident.domain.Incident;
 import com.crisisgrid.incident.domain.IncidentStatus;
+import com.crisisgrid.incident.repository.IncidentLockingRepository;
 import com.crisisgrid.incident.repository.IncidentRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,7 +14,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class JpaIncidentRepositoryAdapter implements IncidentRepository {
+public class JpaIncidentRepositoryAdapter
+        implements IncidentRepository, IncidentLockingRepository {
 
     private final SpringDataIncidentRepository jpaRepository;
 
@@ -43,6 +46,13 @@ public class JpaIncidentRepositoryAdapter implements IncidentRepository {
                 .stream()
                 .map(IncidentJpaEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public Optional<Incident> findByIdForUpdate(UUID id) {
+        return jpaRepository.findByIdForUpdate(id)
+                .map(IncidentJpaEntity::toDomain);
     }
 
     @Override

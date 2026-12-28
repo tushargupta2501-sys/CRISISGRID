@@ -1,4 +1,3 @@
-
 package com.crisisgrid.incident.repository;
 
 import com.crisisgrid.incident.domain.Incident;
@@ -8,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface IncidentRepository {
+public interface IncidentRepository extends IncidentLockingRepository {
 
     Incident save(Incident incident);
 
@@ -21,4 +20,9 @@ public interface IncidentRepository {
             IncidentStatus expectedStatus,
             IncidentStatus newStatus
     );
+
+    @Override
+    default Optional<Incident> findByIdForUpdate(UUID id) {
+        return findById(id);
+    }
 }

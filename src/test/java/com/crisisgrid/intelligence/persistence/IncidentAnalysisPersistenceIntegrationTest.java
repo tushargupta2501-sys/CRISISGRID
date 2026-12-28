@@ -6,12 +6,16 @@ import com.crisisgrid.intelligence.domain.IncidentAnalysis;
 import com.crisisgrid.intelligence.repository.IncidentAnalysisRepository;
 import com.crisisgrid.priority.domain.IncidentSeverity;
 import com.crisisgrid.priority.domain.InfrastructureRisk;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.util.List;
@@ -24,16 +28,20 @@ import static org.junit.jupiter.api.Assertions.*;
         replace = AutoConfigureTestDatabase.Replace.NONE
 )
 @Import(JpaIncidentAnalysisRepositoryAdapter.class)
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
 class IncidentAnalysisPersistenceIntegrationTest {
 
     @Autowired
     private IncidentAnalysisRepository analysisRepository;
 
     @Autowired
-    private EntityManager entityManager;
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
-    void shouldSaveAndRetrieveIncidentAnalysisFromPostgreSQL() {
+    void shouldCommitAndRetrieveIncidentAnalysisFromPostgreSQL() {
 
         UUID incidentId = UUID.randomUUID();
 
@@ -58,90 +66,113 @@ class IncidentAnalysisPersistenceIntegrationTest {
                 "Extreme severity suggested due to reported fire and possible trapped people."
         );
 
-        // Save analysis
-        IncidentAnalysis savedAnalysis =
+        UUID analysisId = analysis.getId();
+
+        try {
+            // Transaction 1: Save and commit the analysis.
+            new TransactionTemplate(transactionManager).execute(status -> {
                 analysisRepository.save(analysis);
+                return null;
+            });
 
-        // Force SQL execution and clear Hibernate's first-level cache
-        entityManager.flush();
-        entityManager.clear();
+            // Transaction 2: Retrieve the committed record.
+            IncidentAnalysis retrieved = new TransactionTemplate(
+                    transactionManager
+            ).execute(status ->
+                    analysisRepository.findById(analysisId)
+                            .orElseThrow()
+            );
 
-        // Retrieve by analysis ID
-        IncidentAnalysis retrievedById = analysisRepository
-                .findById(savedAnalysis.getId())
-                .orElseThrow();
+            assertNotNull(retrieved);
 
-        // Retrieve by incident ID
-        List<IncidentAnalysis> analyses =
-                analysisRepository.findByIncidentId(incidentId);
+            assertEquals(analysisId, retrieved.getId());
+            assertEquals(incidentId, retrieved.getIncidentId());
+            assertEquals(analysis.getSummary(), retrieved.getSummary());
 
-        // Verify persisted fields
-        assertEquals(savedAnalysis.getId(), retrievedById.getId());
-        assertEquals(incidentId, retrievedById.getIncidentId());
+            assertEquals(
+                    IncidentType.FIRE,
+                    retrieved.getSuggestedIncidentType()
+            );
 
-        assertEquals(
-                analysis.getSummary(),
-                retrievedById.getSummary()
-        );
+            assertEquals(
+                    IncidentSeverity.EXTREME,
+                    retrieved.getSuggestedSeverity()
+            );
 
-        assertEquals(
-                IncidentType.FIRE,
-                retrievedById.getSuggestedIncidentType()
-        );
+            assertEquals(
+                    4,
+                    retrieved.getEstimatedAffectedPeople()
+            );
 
-        assertEquals(
-                IncidentSeverity.EXTREME,
-                retrievedById.getSuggestedSeverity()
-        );
+            assertEquals(
+                    InfrastructureRisk.HIGH,
+                    retrieved.getSuggestedInfrastructureRisk()
+            );
 
-        assertEquals(
-                4,
-                retrievedById.getEstimatedAffectedPeople()
-        );
+            assertEquals(
+                    analysis.getReportedFacts(),
+                    retrieved.getReportedFacts()
+            );
 
-        assertEquals(
-                InfrastructureRisk.HIGH,
-                retrievedById.getSuggestedInfrastructureRisk()
-        );
+            assertEquals(
+                    analysis.getInferredDetails(),
+                    retrieved.getInferredDetails()
+            );
 
-        assertEquals(
-                analysis.getReportedFacts(),
-                retrievedById.getReportedFacts()
-        );
+            assertEquals(
+                    analysis.getMissingInformation(),
+                    retrieved.getMissingInformation()
+            );
 
-        assertEquals(
-                analysis.getInferredDetails(),
-                retrievedById.getInferredDetails()
-        );
+            assertEquals(
+                    0.92,
+                    retrieved.getConfidenceScore(),
+                    0.000001
+            );
 
-        assertEquals(
-                analysis.getMissingInformation(),
-                retrievedById.getMissingInformation()
-        );
+            assertEquals(
+                    analysis.getReasoning(),
+                    retrieved.getReasoning()
+            );
 
-        assertEquals(
-                0.92,
-                retrievedById.getConfidenceScore(),
-                0.000001
-        );
+            assertTrue(
+                    Duration.between(
+                            analysis.getAnalyzedAt(),
+                            retrieved.getAnalyzedAt()
+                    ).abs().toMillis() < 1
+            );
 
-        assertEquals(
-                analysis.getReasoning(),
-                retrievedById.getReasoning()
-        );
+            List<IncidentAnalysis> analyses = new TransactionTemplate(
+                    transactionManager
+            ).execute(status ->
+                    analysisRepository.findByIncidentId(incidentId)
+            );
 
-        assertTrue(
-                Duration.between(
-                        analysis.getAnalyzedAt(),
-                        retrievedById.getAnalyzedAt()
-                ).abs().toMillis() < 1
-        );
+            assertNotNull(analyses);
+            assertEquals(1, analyses.size());
+            assertEquals(analysisId, analyses.get(0).getId());
 
-        assertEquals(1, analyses.size());
+        } finally {
+            // Clean up only this test's record and its collection rows.
+            jdbcTemplate.update(
+                    "DELETE FROM incident_analysis_reported_facts WHERE analysis_id = ?",
+                    analysisId
+            );
 
-        assertEquals(
-                savedAnalysis.getId(),
-                analyses.get(0).getId()
-        );
+            jdbcTemplate.update(
+                    "DELETE FROM incident_analysis_inferred_details WHERE analysis_id = ?",
+                    analysisId
+            );
+
+            jdbcTemplate.update(
+                    "DELETE FROM incident_analysis_missing_information WHERE analysis_id = ?",
+                    analysisId
+            );
+
+            jdbcTemplate.update(
+                    "DELETE FROM incident_analyses WHERE id = ?",
+                    analysisId
+            );
+        }
     }
 }

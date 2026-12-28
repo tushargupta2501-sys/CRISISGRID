@@ -4,6 +4,7 @@ package com.crisisgrid.dispatch.persistence;
 import com.crisisgrid.dispatch.domain.DispatchAssignment;
 import com.crisisgrid.dispatch.domain.DispatchStatus;
 import com.crisisgrid.dispatch.repository.DispatchAssignmentRepository;
+import com.crisisgrid.incident.repository.IncidentRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,11 +18,14 @@ public class JpaDispatchAssignmentRepositoryAdapter
         implements DispatchAssignmentRepository {
 
     private final SpringDataDispatchAssignmentRepository jpaRepository;
+    private final IncidentRepository incidentRepository;
 
     public JpaDispatchAssignmentRepositoryAdapter(
-            SpringDataDispatchAssignmentRepository jpaRepository
+            SpringDataDispatchAssignmentRepository jpaRepository,
+            IncidentRepository incidentRepository
     ) {
         this.jpaRepository = jpaRepository;
+        this.incidentRepository = incidentRepository;
     }
 
     @Override
@@ -37,6 +41,14 @@ public class JpaDispatchAssignmentRepositoryAdapter
     public boolean saveIfNoActiveAssignment(
             DispatchAssignment assignment
     ) {
+        boolean incidentExists = incidentRepository
+                .findByIdForUpdate(assignment.getIncidentId())
+                .isPresent();
+
+        if (!incidentExists) {
+            return false;
+        }
+
         boolean hasActiveAssignment = jpaRepository
                 .findByIncidentId(assignment.getIncidentId())
                 .stream()
@@ -84,7 +96,7 @@ public class JpaDispatchAssignmentRepositoryAdapter
             Consumer<DispatchAssignment> update
     ) {
         Optional<DispatchAssignmentJpaEntity> optionalEntity =
-                jpaRepository.findById(id);
+                jpaRepository.findByIdForUpdate(id);
 
         if (optionalEntity.isEmpty()) {
             return false;
