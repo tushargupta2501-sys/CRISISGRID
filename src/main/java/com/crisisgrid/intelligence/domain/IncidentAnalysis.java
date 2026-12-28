@@ -42,7 +42,39 @@ public class IncidentAnalysis {
             double confidenceScore,
             String reasoning
     ) {
-        this.id = UUID.randomUUID();
+        this(
+                UUID.randomUUID(),
+                incidentId,
+                summary,
+                suggestedIncidentType,
+                suggestedSeverity,
+                estimatedAffectedPeople,
+                suggestedInfrastructureRisk,
+                reportedFacts,
+                inferredDetails,
+                missingInformation,
+                confidenceScore,
+                reasoning,
+                Instant.now()
+        );
+    }
+
+    private IncidentAnalysis(
+            UUID id,
+            UUID incidentId,
+            String summary,
+            IncidentType suggestedIncidentType,
+            IncidentSeverity suggestedSeverity,
+            Integer estimatedAffectedPeople,
+            InfrastructureRisk suggestedInfrastructureRisk,
+            List<String> reportedFacts,
+            List<String> inferredDetails,
+            List<String> missingInformation,
+            double confidenceScore,
+            String reasoning,
+            Instant analyzedAt
+    ) {
+        this.id = id;
         this.incidentId = incidentId;
         this.summary = summary;
         this.suggestedIncidentType = suggestedIncidentType;
@@ -54,7 +86,39 @@ public class IncidentAnalysis {
         this.missingInformation = List.copyOf(missingInformation);
         this.confidenceScore = confidenceScore;
         this.reasoning = reasoning;
-        this.analyzedAt = Instant.now();
+        this.analyzedAt = analyzedAt;
+    }
+
+    public static IncidentAnalysis reconstruct(
+            UUID id,
+            UUID incidentId,
+            String summary,
+            IncidentType suggestedIncidentType,
+            IncidentSeverity suggestedSeverity,
+            Integer estimatedAffectedPeople,
+            InfrastructureRisk suggestedInfrastructureRisk,
+            List<String> reportedFacts,
+            List<String> inferredDetails,
+            List<String> missingInformation,
+            double confidenceScore,
+            String reasoning,
+            Instant analyzedAt
+    ) {
+        return new IncidentAnalysis(
+                id,
+                incidentId,
+                summary,
+                suggestedIncidentType,
+                suggestedSeverity,
+                estimatedAffectedPeople,
+                suggestedInfrastructureRisk,
+                reportedFacts,
+                inferredDetails,
+                missingInformation,
+                confidenceScore,
+                reasoning,
+                analyzedAt
+        );
     }
 
     public UUID getId() {

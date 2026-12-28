@@ -2,7 +2,6 @@
 package com.crisisgrid.intelligence.repository;
 
 import com.crisisgrid.intelligence.domain.IncidentAnalysis;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
@@ -10,7 +9,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Repository
 public class InMemoryIncidentAnalysisRepository
         implements IncidentAnalysisRepository {
 
@@ -30,7 +28,6 @@ public class InMemoryIncidentAnalysisRepository
 
     @Override
     public List<IncidentAnalysis> findByIncidentId(UUID incidentId) {
-
         return analyses.values()
                 .stream()
                 .filter(analysis ->
