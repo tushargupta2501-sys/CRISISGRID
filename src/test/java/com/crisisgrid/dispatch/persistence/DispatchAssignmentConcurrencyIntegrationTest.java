@@ -38,7 +38,6 @@ class DispatchAssignmentTransactionIntegrationTest {
         Timestamp now = Timestamp.from(Instant.now());
 
         try {
-            // Arrange: create an ASSIGNED incident.
             jdbcTemplate.update(
                     """
                     INSERT INTO incidents (
@@ -58,7 +57,6 @@ class DispatchAssignmentTransactionIntegrationTest {
                     now
             );
 
-            // Arrange: resource is RESERVED and ready for dispatch.
             jdbcTemplate.update(
                     """
                     INSERT INTO resources (
@@ -77,7 +75,6 @@ class DispatchAssignmentTransactionIntegrationTest {
                     now
             );
 
-            // Arrange: responder is AVAILABLE, not ASSIGNED.
             jdbcTemplate.update(
                     """
                     INSERT INTO responders (
@@ -95,7 +92,6 @@ class DispatchAssignmentTransactionIntegrationTest {
                     now
             );
 
-            // Arrange: assignment is ASSIGNED.
             jdbcTemplate.update(
                     """
                     INSERT INTO dispatch_assignments (
@@ -113,7 +109,6 @@ class DispatchAssignmentTransactionIntegrationTest {
                     now
             );
 
-            // Act: resource update succeeds, responder update fails.
             assertThrows(
                     ResponseStatusException.class,
                     () -> dispatchAssignmentService.dispatchAssignment(
@@ -121,32 +116,24 @@ class DispatchAssignmentTransactionIntegrationTest {
                     )
             );
 
-            // Assert: resource update was rolled back.
             assertEquals(
                     "RESERVED",
-                    readStatus("resources", resourceId),
-                    "Resource status should remain RESERVED after rollback."
+                    readStatus("resources", resourceId)
             );
 
-            // Assert: responder retains its original status.
             assertEquals(
                     "AVAILABLE",
-                    readStatus("responders", responderId),
-                    "Responder status should remain AVAILABLE."
+                    readStatus("responders", responderId)
             );
 
-            // Assert: incident retains its original status.
             assertEquals(
                     "ASSIGNED",
-                    readStatus("incidents", incidentId),
-                    "Incident status should remain ASSIGNED."
+                    readStatus("incidents", incidentId)
             );
 
-            // Assert: assignment retains its original status.
             assertEquals(
                     "ASSIGNED",
-                    readStatus("dispatch_assignments", assignmentId),
-                    "Assignment status should remain ASSIGNED."
+                    readStatus("dispatch_assignments", assignmentId)
             );
 
         } finally {
