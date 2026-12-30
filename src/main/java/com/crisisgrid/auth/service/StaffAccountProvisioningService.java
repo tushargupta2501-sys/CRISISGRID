@@ -96,7 +96,8 @@ public class StaffAccountProvisioningService {
     }
 
     private void linkResponder(UUID responderId, UUID accountId) {
-        ResponderJpaEntity responder = responderRepository.findById(responderId)
+        ResponderJpaEntity responder = responderRepository
+                .findByIdForUpdate(responderId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Responder record not found."
@@ -113,7 +114,8 @@ public class StaffAccountProvisioningService {
     }
 
     private void linkHospital(UUID hospitalId, UUID accountId) {
-        HospitalJpaEntity hospital = hospitalRepository.findById(hospitalId)
+        HospitalJpaEntity hospital = hospitalRepository
+                .findByIdForUpdate(hospitalId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Hospital record not found."

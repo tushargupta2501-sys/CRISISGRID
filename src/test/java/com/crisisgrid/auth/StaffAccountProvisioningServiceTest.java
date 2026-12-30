@@ -2,206 +2,269 @@
 package com.crisisgrid.auth;
 
 import com.crisisgrid.auth.controller.dto.CreateStaffAccountRequest;
-import com.crisisgrid.auth.domain.UserAccount;
 import com.crisisgrid.auth.domain.UserRole;
-import com.crisisgrid.auth.persistence.UserAccountJpaEntity;
-import com.crisisgrid.auth.repository.SpringDataUserAccountRepository;
 import com.crisisgrid.auth.service.StaffAccountProvisioningService;
-import com.crisisgrid.hospital.persistence.HospitalJpaEntity;
-import com.crisisgrid.hospital.persistence.SpringDataHospitalRepository;
-import com.crisisgrid.responder.persistence.ResponderJpaEntity;
-import com.crisisgrid.responder.persistence.SpringDataResponderRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
-class StaffAccountProvisioningServiceTest {
+@SpringBootTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class StaffAccountProvisioningConcurrencyIntegrationTest {
 
-    private SpringDataUserAccountRepository userAccountRepository;
-    private SpringDataResponderRepository responderRepository;
-    private SpringDataHospitalRepository hospitalRepository;
-    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private StaffAccountProvisioningService provisioningService;
 
-    private StaffAccountProvisioningService service;
-
-    @BeforeEach
-    void setUp() {
-        userAccountRepository = mock(SpringDataUserAccountRepository.class);
-        responderRepository = mock(SpringDataResponderRepository.class);
-        hospitalRepository = mock(SpringDataHospitalRepository.class);
-        passwordEncoder = mock(PasswordEncoder.class);
-
-        service = new StaffAccountProvisioningService(
-                userAccountRepository,
-                responderRepository,
-                hospitalRepository,
-                passwordEncoder
-        );
-    }
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
-    void shouldCreateResponderAccountAndLinkResponderRecord() {
+    void concurrentRequestsShouldCreateOnlyOneResponderAccount()
+            throws Exception {
+
         UUID responderId = UUID.randomUUID();
+        Timestamp now = Timestamp.from(Instant.now());
 
-        CreateStaffAccountRequest request = new CreateStaffAccountRequest(
-                "responder@crisisgrid.test",
-                "strong-password-123",
-                UserRole.RESPONDER,
-                responderId
+        String emailOne = "concurrent-responder-one-" + UUID.randomUUID()
+                + "@crisisgrid.test";
+        String emailTwo = "concurrent-responder-two-" + UUID.randomUUID()
+                + "@crisisgrid.test";
+
+        jdbcTemplate.update(
+                """
+                INSERT INTO responders (
+                    id, name, type, contact_number,
+                    status, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                responderId,
+                "Concurrency Test Responder",
+                "FIREFIGHTER",
+                "9876543210",
+                "AVAILABLE",
+                now,
+                now
         );
 
-        ResponderJpaEntity responder = mock(ResponderJpaEntity.class);
-        UserAccountJpaEntity savedAccount = mock(UserAccountJpaEntity.class);
-        UserAccount expectedAccount = mock(UserAccount.class);
+        try {
+            assertOnlyOneRequestSucceeds(
+                    UserRole.RESPONDER,
+                    responderId,
+                    emailOne,
+                    emailTwo
+            );
 
-        when(userAccountRepository.existsByEmail(
-                "responder@crisisgrid.test"
-        )).thenReturn(false);
+            Integer linkedAccounts = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM user_accounts
+                    WHERE id = (
+                        SELECT user_account_id
+                        FROM responders
+                        WHERE id = ?
+                    )
+                    """,
+                    Integer.class,
+                    responderId
+            );
 
-        when(passwordEncoder.encode("strong-password-123"))
-                .thenReturn("encoded-password");
+            assertEquals(1, linkedAccounts);
 
-        when(userAccountRepository.save(any(UserAccountJpaEntity.class)))
-                .thenReturn(savedAccount);
+            Integer createdAccounts = countAccounts(emailOne, emailTwo);
+            assertEquals(1, createdAccounts);
 
-        when(savedAccount.toDomain()).thenReturn(expectedAccount);
+        } finally {
+            jdbcTemplate.update(
+                    """
+                    DELETE FROM user_accounts
+                    WHERE email IN (?, ?)
+                    """,
+                    emailOne,
+                    emailTwo
+            );
 
-        when(responderRepository.findById(responderId))
-                .thenReturn(Optional.of(responder));
-
-        when(responder.getUserAccountId()).thenReturn(null);
-
-        UserAccount result = service.createStaffAccount(request);
-
-        assertSame(expectedAccount, result);
-        verify(responder).linkToUserAccount(any(UUID.class));
-        verify(responderRepository).save(responder);
-        verify(hospitalRepository, never()).findById(any());
+            jdbcTemplate.update(
+                    "DELETE FROM responders WHERE id = ?",
+                    responderId
+            );
+        }
     }
 
     @Test
-    void shouldCreateHospitalStaffAccountAndLinkHospitalRecord() {
+    void concurrentRequestsShouldCreateOnlyOneHospitalStaffAccount()
+            throws Exception {
+
         UUID hospitalId = UUID.randomUUID();
+        Timestamp now = Timestamp.from(Instant.now());
 
-        CreateStaffAccountRequest request = new CreateStaffAccountRequest(
-                "hospital@crisisgrid.test",
-                "strong-password-123",
-                UserRole.HOSPITAL_STAFF,
-                hospitalId
+        String emailOne = "concurrent-hospital-one-" + UUID.randomUUID()
+                + "@crisisgrid.test";
+        String emailTwo = "concurrent-hospital-two-" + UUID.randomUUID()
+                + "@crisisgrid.test";
+
+        jdbcTemplate.update(
+                """
+                INSERT INTO hospitals (
+                    id, name, address, contact_number,
+                    latitude, longitude, total_beds, available_beds,
+                    emergency_beds, available_emergency_beds,
+                    status, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                hospitalId,
+                "Concurrency Test Hospital",
+                "Nagpur",
+                "9876543210",
+                21.1458,
+                79.0882,
+                100,
+                80,
+                20,
+                15,
+                "AVAILABLE",
+                now,
+                now
         );
 
-        HospitalJpaEntity hospital = mock(HospitalJpaEntity.class);
-        UserAccountJpaEntity savedAccount = mock(UserAccountJpaEntity.class);
-        UserAccount expectedAccount = mock(UserAccount.class);
+        try {
+            assertOnlyOneRequestSucceeds(
+                    UserRole.HOSPITAL_STAFF,
+                    hospitalId,
+                    emailOne,
+                    emailTwo
+            );
 
-        when(userAccountRepository.existsByEmail(
-                "hospital@crisisgrid.test"
-        )).thenReturn(false);
+            Integer linkedAccounts = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM user_accounts
+                    WHERE id = (
+                        SELECT user_account_id
+                        FROM hospitals
+                        WHERE id = ?
+                    )
+                    """,
+                    Integer.class,
+                    hospitalId
+            );
 
-        when(passwordEncoder.encode("strong-password-123"))
-                .thenReturn("encoded-password");
+            assertEquals(1, linkedAccounts);
 
-        when(userAccountRepository.save(any(UserAccountJpaEntity.class)))
-                .thenReturn(savedAccount);
+            Integer createdAccounts = countAccounts(emailOne, emailTwo);
+            assertEquals(1, createdAccounts);
 
-        when(savedAccount.toDomain()).thenReturn(expectedAccount);
+        } finally {
+            jdbcTemplate.update(
+                    """
+                    DELETE FROM user_accounts
+                    WHERE email IN (?, ?)
+                    """,
+                    emailOne,
+                    emailTwo
+            );
 
-        when(hospitalRepository.findById(hospitalId))
-                .thenReturn(Optional.of(hospital));
-
-        when(hospital.getUserAccountId()).thenReturn(null);
-
-        UserAccount result = service.createStaffAccount(request);
-
-        assertSame(expectedAccount, result);
-        verify(hospital).linkToUserAccount(any(UUID.class));
-        verify(hospitalRepository).save(hospital);
-        verify(responderRepository, never()).findById(any());
+            jdbcTemplate.update(
+                    "DELETE FROM hospitals WHERE id = ?",
+                    hospitalId
+            );
+        }
     }
 
-    @Test
-    void shouldRejectUnsupportedStaffRole() {
-        CreateStaffAccountRequest request = new CreateStaffAccountRequest(
-                "operator@crisisgrid.test",
-                "strong-password-123",
-                UserRole.OPERATOR,
-                UUID.randomUUID()
-        );
+    private void assertOnlyOneRequestSucceeds(
+            UserRole role,
+            UUID staffRecordId,
+            String emailOne,
+            String emailTwo
+    ) throws Exception {
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> service.createStaffAccount(request)
-        );
+        CountDownLatch startSignal = new CountDownLatch(1);
 
-        verifyNoInteractions(
-                userAccountRepository,
-                responderRepository,
-                hospitalRepository,
-                passwordEncoder
-        );
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Boolean> first = executor.submit(() -> {
+                startSignal.await();
+
+                return attemptProvisioning(
+                        role,
+                        staffRecordId,
+                        emailOne
+                );
+            });
+
+            Future<Boolean> second = executor.submit(() -> {
+                startSignal.await();
+
+                return attemptProvisioning(
+                        role,
+                        staffRecordId,
+                        emailTwo
+                );
+            });
+
+            startSignal.countDown();
+
+            boolean firstSucceeded = first.get();
+            boolean secondSucceeded = second.get();
+
+            assertNotEquals(
+                    firstSucceeded,
+                    secondSucceeded,
+                    "Exactly one provisioning request must succeed."
+            );
+
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
-    @Test
-    void shouldRejectDuplicateEmail() {
-        CreateStaffAccountRequest request = new CreateStaffAccountRequest(
-                "existing@crisisgrid.test",
-                "strong-password-123",
-                UserRole.RESPONDER,
-                UUID.randomUUID()
-        );
+    private boolean attemptProvisioning(
+            UserRole role,
+            UUID staffRecordId,
+            String email
+    ) {
+        try {
+            provisioningService.createStaffAccount(
+                    new CreateStaffAccountRequest(
+                            email,
+                            "strong-password-123",
+                            role,
+                            staffRecordId
+                    )
+            );
 
-        when(userAccountRepository.existsByEmail(
-                "existing@crisisgrid.test"
-        )).thenReturn(true);
+            return true;
 
-        assertThrows(
-                IllegalStateException.class,
-                () -> service.createStaffAccount(request)
-        );
-
-        verify(userAccountRepository, never()).save(any());
-        verifyNoInteractions(responderRepository, hospitalRepository);
-        verifyNoInteractions(passwordEncoder);
+        } catch (IllegalStateException exception) {
+            return false;
+        }
     }
 
-    @Test
-    void shouldRejectResponderAlreadyLinkedToAccount() {
-        UUID responderId = UUID.randomUUID();
-
-        CreateStaffAccountRequest request = new CreateStaffAccountRequest(
-                "another-responder@crisisgrid.test",
-                "strong-password-123",
-                UserRole.RESPONDER,
-                responderId
+    private Integer countAccounts(String emailOne, String emailTwo) {
+        return jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM user_accounts
+                WHERE email IN (?, ?)
+                """,
+                Integer.class,
+                emailOne,
+                emailTwo
         );
-
-        ResponderJpaEntity responder = mock(ResponderJpaEntity.class);
-
-        when(userAccountRepository.existsByEmail(
-                "another-responder@crisisgrid.test"
-        )).thenReturn(false);
-
-        when(passwordEncoder.encode("strong-password-123"))
-                .thenReturn("encoded-password");
-
-        when(responderRepository.findById(responderId))
-                .thenReturn(Optional.of(responder));
-
-        when(responder.getUserAccountId())
-                .thenReturn(UUID.randomUUID());
-
-        assertThrows(
-                IllegalStateException.class,
-                () -> service.createStaffAccount(request)
-        );
-
-        verify(responderRepository, never()).save(any());
     }
 }

@@ -2,7 +2,9 @@
 package com.crisisgrid.responder.persistence;
 
 import com.crisisgrid.responder.domain.ResponderStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +19,16 @@ public interface SpringDataResponderRepository
     Optional<ResponderJpaEntity> findByUserAccountId(UUID userAccountId);
 
     boolean existsByUserAccountId(UUID userAccountId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT r
+            FROM ResponderJpaEntity r
+            WHERE r.id = :id
+            """)
+    Optional<ResponderJpaEntity> findByIdForUpdate(
+            @Param("id") UUID id
+    );
 
     @Modifying(
             clearAutomatically = true,

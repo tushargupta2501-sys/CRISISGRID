@@ -9,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -31,6 +32,12 @@ public class UserRegistrationService {
     }
 
     public UserAccount register(String email, String rawPassword) {
+
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException(
+                    "Password must not exceed 72 UTF-8 bytes."
+            );
+        }
 
         String normalizedEmail =
                 email.trim().toLowerCase(Locale.ROOT);

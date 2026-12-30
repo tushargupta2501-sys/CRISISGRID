@@ -1,3 +1,4 @@
+
 package com.crisisgrid.auth.service;
 
 import com.crisisgrid.auth.domain.UserAccount;
@@ -9,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Optional;
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,13 +54,8 @@ class UserRegistrationServiceTest {
                 registrationService.register(email, rawPassword);
 
         assertNotNull(registeredUser.getId());
-
         assertEquals(email, registeredUser.getEmail());
-
-        assertNotEquals(
-                rawPassword,
-                registeredUser.getPasswordHash()
-        );
+        assertNotEquals(rawPassword, registeredUser.getPasswordHash());
 
         assertTrue(
                 passwordEncoder.matches(
@@ -69,7 +65,6 @@ class UserRegistrationServiceTest {
         );
 
         assertEquals(UserRole.OPERATOR, registeredUser.getRole());
-
         assertTrue(registeredUser.isEnabled());
 
         verify(userAccountRepository).save(
@@ -118,5 +113,72 @@ class UserRegistrationServiceTest {
 
         verify(userAccountRepository)
                 .existsByEmail(normalizedEmail);
+    }
+
+    @Test
+    void shouldAcceptPasswordWithinBcryptByteLimit() {
+
+        String password = "a".repeat(72);
+
+        when(userAccountRepository.existsByEmail(
+                "operator@crisisgrid.com"
+        )).thenReturn(false);
+
+        when(userAccountRepository.save(any(UserAccountJpaEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserAccount account = registrationService.register(
+                "operator@crisisgrid.com",
+                password
+        );
+
+        assertTrue(
+                passwordEncoder.matches(
+                        password,
+                        account.getPasswordHash()
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectPasswordExceedingBcryptByteLimit() {
+
+        String password = "a".repeat(73);
+
+        assertEquals(
+                73,
+                password.getBytes(StandardCharsets.UTF_8).length
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> registrationService.register(
+                        "operator@crisisgrid.com",
+                        password
+                )
+        );
+
+        verifyNoInteractions(userAccountRepository);
+    }
+
+    @Test
+    void shouldRejectMultibytePasswordExceedingBcryptByteLimit() {
+
+        String password = "₹".repeat(25);
+
+        assertEquals(
+                75,
+                password.getBytes(StandardCharsets.UTF_8).length
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> registrationService.register(
+                        "operator@crisisgrid.com",
+                        password
+                )
+        );
+
+        verifyNoInteractions(userAccountRepository);
     }
 }
