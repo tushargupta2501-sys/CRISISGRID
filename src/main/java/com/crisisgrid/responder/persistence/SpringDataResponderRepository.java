@@ -8,10 +8,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SpringDataResponderRepository
         extends JpaRepository<ResponderJpaEntity, UUID> {
+
+    Optional<ResponderJpaEntity> findByUserAccountId(UUID userAccountId);
+
+    boolean existsByUserAccountId(UUID userAccountId);
 
     @Modifying(
             clearAutomatically = true,

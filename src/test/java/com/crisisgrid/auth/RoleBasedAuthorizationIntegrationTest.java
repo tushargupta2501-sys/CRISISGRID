@@ -19,6 +19,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -62,10 +63,7 @@ class RoleBasedAuthorizationIntegrationTest {
 
         mockMvc.perform(
                         get("/api/v1/resources")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("ADMIN")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("ADMIN"))
                 )
                 .andExpect(status().isOk());
     }
@@ -75,10 +73,7 @@ class RoleBasedAuthorizationIntegrationTest {
 
         mockMvc.perform(
                         get("/api/v1/resources")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("OPERATOR")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("OPERATOR"))
                 )
                 .andExpect(status().isOk());
     }
@@ -88,30 +83,34 @@ class RoleBasedAuthorizationIntegrationTest {
 
         int responseStatus = mockMvc.perform(
                         get("/api/v1/dispatch/" + UUID.randomUUID())
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("RESPONDER")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("RESPONDER"))
                 )
                 .andReturn()
                 .getResponse()
                 .getStatus();
 
-        // The assignment may not exist, but authorization must not reject the responder.
+        // Assignment may not exist, but authorization must not reject the responder.
         assertNotEquals(403, responseStatus);
     }
 
     @Test
-    void shouldAllowHospitalStaffToReadHospitals() throws Exception {
+    void shouldDenyHospitalStaffFromReadingAllHospitals() throws Exception {
 
         mockMvc.perform(
                         get("/api/v1/hospitals")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("HOSPITAL_STAFF")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("HOSPITAL_STAFF"))
                 )
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldDenyHospitalStaffFromReadingUnlinkedHospital() throws Exception {
+
+        mockMvc.perform(
+                        get("/api/v1/hospitals/" + UUID.randomUUID())
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("HOSPITAL_STAFF"))
+                )
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -119,10 +118,7 @@ class RoleBasedAuthorizationIntegrationTest {
 
         mockMvc.perform(
                         get("/api/v1/resources")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("RESPONDER")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("RESPONDER"))
                 )
                 .andExpect(status().isForbidden());
     }
@@ -132,10 +128,7 @@ class RoleBasedAuthorizationIntegrationTest {
 
         mockMvc.perform(
                         get("/api/v1/resources")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("HOSPITAL_STAFF")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("HOSPITAL_STAFF"))
                 )
                 .andExpect(status().isForbidden());
     }
@@ -145,10 +138,7 @@ class RoleBasedAuthorizationIntegrationTest {
 
         mockMvc.perform(
                         get("/api/v1/hospitals")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("RESPONDER")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("RESPONDER"))
                 )
                 .andExpect(status().isForbidden());
     }
@@ -158,11 +148,67 @@ class RoleBasedAuthorizationIntegrationTest {
 
         mockMvc.perform(
                         patch("/api/v1/hospitals/" + UUID.randomUUID() + "/status")
-                                .header(
-                                        HttpHeaders.AUTHORIZATION,
-                                        bearerToken("OPERATOR")
-                                )
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("OPERATOR"))
                 )
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldAllowAdminToReachStaffAccountValidation() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/auth/staff")
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("ADMIN"))
+                                .contentType("application/json")
+                                .content("{}")
+                )
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldDenyOperatorFromCreatingStaffAccount() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/auth/staff")
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("OPERATOR"))
+                                .contentType("application/json")
+                                .content("{}")
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldDenyResponderFromCreatingStaffAccount() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/auth/staff")
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("RESPONDER"))
+                                .contentType("application/json")
+                                .content("{}")
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldDenyHospitalStaffFromCreatingStaffAccount() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/auth/staff")
+                                .header(HttpHeaders.AUTHORIZATION, bearerToken("HOSPITAL_STAFF"))
+                                .contentType("application/json")
+                                .content("{}")
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldRejectUnauthenticatedStaffAccountCreation() throws Exception {
+
+        mockMvc.perform(
+                        post("/api/v1/auth/staff")
+                                .contentType("application/json")
+                                .content("{}")
+                )
+                .andExpect(status().isUnauthorized());
     }
 }

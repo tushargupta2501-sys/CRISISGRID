@@ -1,10 +1,12 @@
-
 package com.crisisgrid.dispatch.controller;
 
 import com.crisisgrid.dispatch.domain.DispatchAssignment;
 import com.crisisgrid.dispatch.dto.DispatchAssignmentResponse;
+import com.crisisgrid.dispatch.service.DispatchAssignmentOwnershipService;
 import com.crisisgrid.dispatch.service.DispatchAssignmentService;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -14,11 +16,14 @@ import java.util.UUID;
 public class DispatchController {
 
     private final DispatchAssignmentService dispatchAssignmentService;
+    private final DispatchAssignmentOwnershipService ownershipService;
 
     public DispatchController(
-            DispatchAssignmentService dispatchAssignmentService
+            DispatchAssignmentService dispatchAssignmentService,
+            DispatchAssignmentOwnershipService ownershipService
     ) {
         this.dispatchAssignmentService = dispatchAssignmentService;
+        this.ownershipService = ownershipService;
     }
 
     @PostMapping("/incidents/{incidentId}/dispatch")
@@ -34,11 +39,26 @@ public class DispatchController {
 
     @GetMapping("/dispatch/{assignmentId}")
     public DispatchAssignmentResponse getAssignment(
-            @PathVariable UUID assignmentId
+            @PathVariable UUID assignmentId,
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        return toResponse(
-                dispatchAssignmentService.getAssignment(assignmentId)
-        );
+        String role = jwt.getClaimAsString("role");
+
+        DispatchAssignment assignment;
+
+        if ("RESPONDER".equals(role)) {
+            UUID userAccountId = UUID.fromString(jwt.getSubject());
+
+            assignment = ownershipService.getAssignmentForResponder(
+                    assignmentId,
+                    userAccountId
+            );
+        } else {
+            assignment =
+                    dispatchAssignmentService.getAssignment(assignmentId);
+        }
+
+        return toResponse(assignment);
     }
 
     @PatchMapping("/dispatch/{assignmentId}/dispatch")

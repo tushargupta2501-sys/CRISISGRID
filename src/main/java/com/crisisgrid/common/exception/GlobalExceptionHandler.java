@@ -8,6 +8,7 @@ import com.crisisgrid.intelligence.exception.IncidentIntelligenceException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -192,6 +193,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException exception,
+            HttpServletRequest request
+    ) {
+        logger.warn(
+                "Database integrity conflict while processing request: {}",
+                request.getRequestURI()
+        );
+
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "The request conflicts with existing data.",
+                request
+        );
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
             IllegalArgumentException exception,
@@ -212,6 +230,18 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
                 exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiErrorResponse> handleBadCredentials(
+            BadCredentialsException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid email or password.",
                 request
         );
     }
@@ -247,16 +277,5 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(status).body(response);
-    }
-    @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiErrorResponse> handleBadCredentials(
-            BadCredentialsException exception,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid email or password.",
-                request
-        );
     }
 }

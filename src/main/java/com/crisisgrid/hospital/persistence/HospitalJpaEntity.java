@@ -46,6 +46,9 @@ public class HospitalJpaEntity {
     @Column(nullable = false)
     private HospitalStatus status;
 
+    @Column(name = "user_account_id")
+    private UUID userAccountId;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -71,6 +74,14 @@ public class HospitalJpaEntity {
         this.updatedAt = hospital.getUpdatedAt();
     }
 
+    public void linkToUserAccount(UUID userAccountId) {
+        this.userAccountId = userAccountId;
+    }
+
+    public UUID getUserAccountId() {
+        return userAccountId;
+    }
+
     public Hospital toDomain() {
         return Hospital.reconstruct(
                 id,
@@ -87,5 +98,9 @@ public class HospitalJpaEntity {
                 createdAt,
                 updatedAt
         );
+    }
+
+    public UUID getId() {
+        return id;
     }
 }

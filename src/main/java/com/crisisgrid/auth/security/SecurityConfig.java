@@ -39,6 +39,12 @@ public class SecurityConfig {
                                 "/api/v1/auth/login"
                         ).permitAll()
 
+                        // Staff account provisioning
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/staff"
+                        ).hasRole("ADMIN")
+
                         // Incident management
                         .requestMatchers(
                                 "/api/v1/incidents",
@@ -86,22 +92,32 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
 
                         // Hospital management
+
+                        // Only ADMIN and OPERATOR can view all hospitals
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/v1/hospitals",
-                                "/api/v1/hospitals/**"
+                                "/api/v1/hospitals"
+                        ).hasAnyRole("ADMIN", "OPERATOR")
+
+                        // Individual hospital access
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/hospitals/*"
                         ).hasAnyRole(
                                 "ADMIN",
                                 "OPERATOR",
                                 "HOSPITAL_STAFF"
                         )
 
+                        // Hospital staff can update only their linked hospital.
+                        // Ownership is enforced inside HospitalController.
                         .requestMatchers(
                                 HttpMethod.PATCH,
                                 "/api/v1/hospitals/*/beds",
                                 "/api/v1/hospitals/*/status"
                         ).hasAnyRole("ADMIN", "HOSPITAL_STAFF")
 
+                        // Other hospital operations are ADMIN-only.
                         .requestMatchers(
                                 "/api/v1/hospitals",
                                 "/api/v1/hospitals/**"

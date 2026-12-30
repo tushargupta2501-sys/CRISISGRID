@@ -1,14 +1,16 @@
-
 package com.crisisgrid.hospital.controller;
 
 import com.crisisgrid.hospital.dto.CreateHospitalRequest;
 import com.crisisgrid.hospital.dto.HospitalResponse;
 import com.crisisgrid.hospital.dto.UpdateBedAvailabilityRequest;
 import com.crisisgrid.hospital.dto.UpdateHospitalStatusRequest;
+import com.crisisgrid.hospital.service.HospitalOwnershipService;
 import com.crisisgrid.hospital.service.HospitalService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,9 +21,14 @@ import java.util.UUID;
 public class HospitalController {
 
     private final HospitalService hospitalService;
+    private final HospitalOwnershipService ownershipService;
 
-    public HospitalController(HospitalService hospitalService) {
+    public HospitalController(
+            HospitalService hospitalService,
+            HospitalOwnershipService ownershipService
+    ) {
         this.hospitalService = hospitalService;
+        this.ownershipService = ownershipService;
     }
 
     @PostMapping
@@ -40,8 +47,11 @@ public class HospitalController {
 
     @GetMapping("/{hospitalId}")
     public ResponseEntity<HospitalResponse> getHospitalById(
-            @PathVariable UUID hospitalId
+            @PathVariable UUID hospitalId,
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        verifyHospitalOwnershipIfRequired(hospitalId, jwt);
+
         return ResponseEntity.ok(
                 hospitalService.getHospitalById(hospitalId)
         );
@@ -50,8 +60,11 @@ public class HospitalController {
     @PatchMapping("/{hospitalId}/beds")
     public ResponseEntity<HospitalResponse> updateBedAvailability(
             @PathVariable UUID hospitalId,
-            @Valid @RequestBody UpdateBedAvailabilityRequest request
+            @Valid @RequestBody UpdateBedAvailabilityRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        verifyHospitalOwnershipIfRequired(hospitalId, jwt);
+
         return ResponseEntity.ok(
                 hospitalService.updateBedAvailability(hospitalId, request)
         );
@@ -60,10 +73,24 @@ public class HospitalController {
     @PatchMapping("/{hospitalId}/status")
     public ResponseEntity<HospitalResponse> updateHospitalStatus(
             @PathVariable UUID hospitalId,
-            @Valid @RequestBody UpdateHospitalStatusRequest request
+            @Valid @RequestBody UpdateHospitalStatusRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        verifyHospitalOwnershipIfRequired(hospitalId, jwt);
+
         return ResponseEntity.ok(
                 hospitalService.updateHospitalStatus(hospitalId, request)
         );
+    }
+
+    private void verifyHospitalOwnershipIfRequired(
+            UUID hospitalId,
+            Jwt jwt
+    ) {
+        if ("HOSPITAL_STAFF".equals(jwt.getClaimAsString("role"))) {
+            UUID userAccountId = UUID.fromString(jwt.getSubject());
+
+            ownershipService.verifyOwnership(hospitalId, userAccountId);
+        }
     }
 }

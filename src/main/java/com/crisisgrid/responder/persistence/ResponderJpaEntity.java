@@ -35,6 +35,9 @@ public class ResponderJpaEntity {
     @Column(nullable = false)
     private ResponderStatus status;
 
+    @Column(name = "user_account_id")
+    private UUID userAccountId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -54,6 +57,17 @@ public class ResponderJpaEntity {
         this.updatedAt = responder.getUpdatedAt();
     }
 
+    public void linkToUserAccount(UUID userAccountId) {
+        this.userAccountId = userAccountId;
+    }
+
+    public UUID getUserAccountId() {
+        return userAccountId;
+    }
+
+    public UUID getId() {
+        return id;
+    }
     public Responder toDomain() {
         return Responder.reconstruct(
                 id,
