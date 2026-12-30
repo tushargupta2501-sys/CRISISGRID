@@ -16,10 +16,14 @@ import java.util.Locale;
 @Service
 public class AuthenticationService {
 
+    private static final String DUMMY_PASSWORD =
+            "crisisgrid-dummy-password-not-a-real-user";
+
     private final SpringDataUserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final long expirationMs;
+    private final String dummyPasswordHash;
 
     public AuthenticationService(
             SpringDataUserAccountRepository userAccountRepository,
@@ -32,6 +36,9 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.expirationMs = expirationMs;
+
+        this.dummyPasswordHash =
+                passwordEncoder.encode(DUMMY_PASSWORD);
     }
 
     public LoginResponse authenticate(
@@ -44,11 +51,19 @@ public class AuthenticationService {
 
         UserAccountJpaEntity entity =
                 userAccountRepository.findByEmail(normalizedEmail)
-                        .orElseThrow(() ->
-                                new BadCredentialsException(
-                                        "Invalid email or password."
-                                )
-                        );
+                        .orElse(null);
+
+        if (entity == null) {
+
+            passwordEncoder.matches(
+                    rawPassword,
+                    dummyPasswordHash
+            );
+
+            throw new BadCredentialsException(
+                    "Invalid email or password."
+            );
+        }
 
         UserAccount userAccount = entity.toDomain();
 

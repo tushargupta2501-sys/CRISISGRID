@@ -1,5 +1,7 @@
+
 package com.crisisgrid.auth.repository;
 
+import com.crisisgrid.auth.domain.UserRole;
 import com.crisisgrid.auth.persistence.UserAccountJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -12,4 +14,6 @@ public interface SpringDataUserAccountRepository
     Optional<UserAccountJpaEntity> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    boolean existsByRole(UserRole role);
 }

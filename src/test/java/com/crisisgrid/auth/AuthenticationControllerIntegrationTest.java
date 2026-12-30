@@ -54,4 +54,56 @@ class AuthenticationControllerIntegrationTest {
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.role").value("OPERATOR"));
     }
+
+    @Test
+    void shouldReturnUnauthorizedForUnknownEmail() throws Exception {
+
+        String email =
+                "unknown-" + UUID.randomUUID() + "@crisisgrid.com";
+
+        String requestBody = """
+                {
+                    "email": "%s",
+                    "password": "SomePassword123!"
+                }
+                """.formatted(email);
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(requestBody)
+                )
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message")
+                        .value("Invalid email or password."));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedForIncorrectPassword() throws Exception {
+
+        String email =
+                "wrong-password-" + UUID.randomUUID()
+                        + "@crisisgrid.com";
+
+        userRegistrationService.register(
+                email,
+                "CorrectPassword123!"
+        );
+
+        String requestBody = """
+                {
+                    "email": "%s",
+                    "password": "WrongPassword123!"
+                }
+                """.formatted(email);
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(requestBody)
+                )
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message")
+                        .value("Invalid email or password."));
+    }
 }

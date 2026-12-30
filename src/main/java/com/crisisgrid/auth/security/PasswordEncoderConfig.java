@@ -1,3 +1,4 @@
+
 package com.crisisgrid.auth.security;
 
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,6 @@ public class PasswordEncoderConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(12);
     }
 }

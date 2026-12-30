@@ -1,9 +1,11 @@
+
 package com.crisisgrid.auth.service;
 
 import com.crisisgrid.auth.domain.UserAccount;
 import com.crisisgrid.auth.domain.UserRole;
 import com.crisisgrid.auth.persistence.UserAccountJpaEntity;
 import com.crisisgrid.auth.repository.SpringDataUserAccountRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +15,9 @@ import java.util.UUID;
 
 @Service
 public class UserRegistrationService {
+
+    private static final String DUPLICATE_EMAIL_MESSAGE =
+            "An account with this email already exists.";
 
     private final SpringDataUserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
@@ -32,7 +37,7 @@ public class UserRegistrationService {
 
         if (userAccountRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalStateException(
-                    "An account with this email already exists."
+                    DUPLICATE_EMAIL_MESSAGE
             );
         }
 
@@ -54,9 +59,22 @@ public class UserRegistrationService {
         UserAccountJpaEntity entity =
                 new UserAccountJpaEntity(userAccount);
 
-        UserAccountJpaEntity savedEntity =
-                userAccountRepository.save(entity);
+        try {
+            UserAccountJpaEntity savedEntity =
+                    userAccountRepository.save(entity);
 
-        return savedEntity.toDomain();
+            return savedEntity.toDomain();
+
+        } catch (DataIntegrityViolationException exception) {
+
+            if (userAccountRepository.existsByEmail(normalizedEmail)) {
+                throw new IllegalStateException(
+                        DUPLICATE_EMAIL_MESSAGE,
+                        exception
+                );
+            }
+
+            throw exception;
+        }
     }
 }
